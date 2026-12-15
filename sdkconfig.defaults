@@ -1,0 +1,12 @@
+CONFIG_IDF_TARGET="esp32s3"
+# Wi-Fi + TLS + websocket + setup page do not fit the default 1 MB app slot
+CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+# Logs go to the board's UART port (the native USB port is the mouse the iPhone sees)
+CONFIG_ESP_CONSOLE_UART_DEFAULT=y
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+# phonedesk.map-mgt.com uses a public (Let's Encrypt) certificate: the default bundle verifies it
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL=y
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
+CONFIG_HTTPD_MAX_URI_LEN=1024

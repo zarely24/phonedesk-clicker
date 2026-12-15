@@ -1,0 +1,17 @@
+menu "PhoneDesk Clicker"
+    config PD_SERVER_HOST
+        string "PhoneDesk server host"
+        default "phonedesk.map-mgt.com"
+    config TUSB_VID
+        hex "USB VID"
+        default 0x303A
+    config TUSB_PID
+        hex "USB PID"
+        default 0x8011
+    config TUSB_MANUFACTURER
+        string "USB manufacturer"
+        default "PhoneDesk"
+    config TUSB_PRODUCT
+        string "USB product"
+        default "PhoneDesk Clicker"
+endmenu

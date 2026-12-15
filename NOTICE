@@ -1,0 +1,9 @@
+PhoneDesk Clicker
+
+Portions derived from Espressif esp-iot-solution, examples/usb/device/usb_hid_device
+  Copyright 2022-2024 Espressif Systems (Shanghai) CO LTD
+  Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
+  Files: main/mouse.c (USB start-up and report sending), main/usb_descriptors.c, main/tusb_config.h
+
+main/usb_descriptors.c is based on TinyUSB example descriptors
+  Copyright (c) 2019 Ha Thach (tinyusb.org), MIT License (full text at the top of that file)

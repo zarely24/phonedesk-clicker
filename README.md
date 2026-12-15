@@ -1,0 +1,74 @@
+# PhoneDesk Clicker
+
+An **ESP32-S3** board that clicks on an iPhone for PhoneDesk. It plugs into the iPhone as a wired USB mouse
+(the iPhone follows it with **AssistiveTouch**), gets internet from the **iPhone's own Personal Hotspot**, and clicks
+exactly where you click on the iPhone's page on the PhoneDesk website.
+
+```
+PhoneDesk website ──► PhoneDesk server ──► ESP32 (on the iPhone's hotspot) ──USB cable──► iPhone
+```
+
+Each board has its own **board ID** (from its chip, e.g. `PD-3F7A`). You see it in its setup Wi-Fi name, on its
+setup page, and on the iPhone's PhoneDesk page once paired, so you always know which board drives which iPhone.
+
+## What you need
+
+- An **ESP32-S3** dev board with two USB-C ports (e.g. ESP32-S3-DevKitC-1): **UART** (flashing, power) and **USB**
+  (to the iPhone). Plain ESP32 / C3 boards cannot be a USB mouse.
+- iPhone with **USB-C** (15 and newer): a USB-C to USB-C cable.
+  iPhone with **Lightning** (14 and older, e.g. iPhone 12): Apple's **Lightning to USB 3 Camera Adapter** with a
+  charger plugged into its Lightning port.
+- A USB charger for the board's UART port, so the iPhone does not have to power the board.
+
+## 1. Flash it (once per board, on any computer with Chrome or Edge)
+
+1. Download `phonedesk-clicker-full.bin` from this repo's **Releases** (or the latest **Actions** build).
+2. Plug the board's **UART** port into the computer.
+3. Open <https://espressif.github.io/esptool-js/> in Chrome or Edge, **Connect**, pick the board's port
+   (CP210x / USB-to-UART / COMx). If it fails: hold **BOOT**, press **RST**, release **BOOT**, try again.
+4. Flash address **`0x0`**, file `phonedesk-clicker-full.bin`, **Program**. When done, press **RST**.
+
+With ESP-IDF instead: `idf.py set-target esp32s3 && idf.py -p PORT flash monitor`.
+
+## 2. Set up the iPhone (once)
+
+- **Settings › Accessibility › Touch › AssistiveTouch: On.** This is what lets the iPhone follow a mouse.
+  - In AssistiveTouch, set **Idle Opacity** low and drag the floating button to a corner where it is out of the way.
+  - **Settings › Accessibility › Pointer Control**: **Automatically Hide Pointer: Off** (you see where it is);
+    **Pointer Animations: Off** (clicks land faster).
+- **Settings › Personal Hotspot**: **Allow Others to Join: On**, **Maximize Compatibility: On** (the board only
+  uses 2.4 GHz Wi-Fi). Note the hotspot name (the iPhone's name) and the password.
+
+## 3. Pair the board with the iPhone
+
+1. On PhoneDesk, open the iPhone's page and click **Pair ESP32**. A code like `K7M-2QX` appears (valid 15 min).
+2. Power the board. A new Wi-Fi called **`PhoneDesk-Clicker-XXXX`** appears (XXXX = the board ID). Join it with a
+   phone or laptop; the setup page opens on its own (or go to `http://192.168.4.1`).
+3. Enter the **hotspot name**, the **hotspot password** and the **code** → **Save and connect**.
+4. The board restarts, joins the hotspot and pairs itself. Plug its **USB** port into the iPhone.
+   Within a minute the iPhone's page shows **Control: ready** and the board ID.
+
+Click on the iPhone's video on PhoneDesk: the iPhone taps there. Hold and drag to scroll or swipe; the mouse
+wheel scrolls.
+
+**Back to setup** (new hotspot or new code): hold **BOOT** for 3 seconds. **Unpair** on the website stops the board
+at once; it then comes back in setup mode by itself.
+
+## How it stays safe
+
+- The board only reaches out (to PhoneDesk); nothing on the internet can connect to it.
+- Its token works for one iPhone only, is stored on the board, and is never typed or shown. Pairing a new board,
+  or **Unpair ESP32** on the website, revokes it.
+- A held button is released when the website lets go, when the link drops, or if no keep-alive arrives for
+  1.5 seconds.
+- The setup Wi-Fi only exists in setup mode and closes after 15 minutes.
+
+## Building
+
+GitHub Actions builds every push (ESP-IDF v5.4); a `v*` tag publishes a release with the `.bin` files.
+
+## Credits
+
+Built from Espressif's [esp-iot-solution](https://github.com/espressif/esp-iot-solution)
+`examples/usb/device/usb_hid_device` (Apache-2.0); the USB descriptor code comes from TinyUSB (MIT, Ha Thach).
+See `NOTICE`.
