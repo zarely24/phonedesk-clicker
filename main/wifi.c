@@ -48,6 +48,11 @@ void wifi_init_all(void)
 
 bool wifi_connect_sta(const char *ssid, const char *pass, int timeout_ms)
 {
+    static bool started;
+    if (started) {                                // already joining (and retrying on its own): just wait
+        return xEventGroupWaitBits(s_ev, GOT_IP, pdFALSE, pdTRUE, pdMS_TO_TICKS(timeout_ms)) & GOT_IP;
+    }
+    started = true;
     wifi_config_t wc = { 0 };
     strlcpy((char *) wc.sta.ssid, ssid, sizeof(wc.sta.ssid));
     strlcpy((char *) wc.sta.password, pass, sizeof(wc.sta.password));
