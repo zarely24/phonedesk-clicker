@@ -39,20 +39,28 @@ With ESP-IDF instead: `idf.py set-target esp32s3 && idf.py -p PORT flash monitor
 - **Settings › Personal Hotspot**: **Allow Others to Join: On**, **Maximize Compatibility: On** (the board only
   uses 2.4 GHz Wi-Fi). Note the hotspot name (the iPhone's name) and the password.
 
-## 3. Pair the board with the iPhone
+## 3. Pair the board with the iPhone (from the PhoneDesk Viewer app)
 
-1. On PhoneDesk, open the iPhone's page and click **Pair ESP32**. A code like `K7M-2QX` appears (valid 15 min).
-2. Power the board. A new Wi-Fi called **`PhoneDesk-Clicker-XXXX`** appears (XXXX = the board ID). Join it with a
-   phone or laptop; the setup page opens on its own (or go to `http://192.168.4.1`).
-3. Enter the **hotspot name**, the **hotspot password** and the **code** → **Save and connect**.
-4. The board restarts, joins the hotspot and pairs itself. Plug its **USB** port into the iPhone.
-   Within a minute the iPhone's page shows **Control: ready** and the board ID.
+1. Power the board near the iPhone. A new board starts in **setup mode** by itself (to set up a board again later,
+   hold **BOOT** for 3 seconds).
+2. In **PhoneDesk Viewer**, tap **Connect ESP32 clicker** → **Find the board**. It shows up as its board ID
+   (`PD-3F7A`).
+3. Pick the Wi-Fi: the app lists the networks **the board** can see (2.4 GHz only). For this iPhone's own hotspot,
+   turn on Maximize Compatibility first. Enter the password → **Connect and pair**.
+4. The app gets a pairing code from PhoneDesk for this iPhone, hands it to the board with the Wi-Fi, and shows each
+   step: joining Wi-Fi, then paired with PhoneDesk. A wrong password or a network the board cannot see is reported
+   right there.
+5. Plug the board's **USB** port into the iPhone. The iPhone's page on PhoneDesk shows **Control: ready** and the
+   board ID.
 
 Click on the iPhone's video on PhoneDesk: the iPhone taps there. Hold and drag to scroll or swipe; the mouse
 wheel scrolls.
 
-**Back to setup** (new hotspot or new code): hold **BOOT** for 3 seconds. **Unpair** on the website stops the board
-at once; it then comes back in setup mode by itself.
+**Fallback without the app:** in setup mode, press **BOOT** briefly: the board opens a Wi-Fi called
+`PhoneDesk-Clicker-XXXX` with a setup page at `http://192.168.4.1`, where you enter the Wi-Fi and a code from
+**Pair ESP32** on the iPhone's PhoneDesk page.
+
+**Unpair** on the website stops the board at once; it then comes back in setup mode by itself.
 
 ## How it stays safe
 
@@ -61,7 +69,8 @@ at once; it then comes back in setup mode by itself.
   or **Unpair ESP32** on the website, revokes it.
 - A held button is released when the website lets go, when the link drops, or if no keep-alive arrives for
   1.5 seconds.
-- The setup Wi-Fi only exists in setup mode and closes after 15 minutes.
+- Setup (Bluetooth, or the fallback Wi-Fi page) only runs in setup mode and closes after 15 minutes. The Bluetooth
+  session is encrypted, so the Wi-Fi password and the code never cross the air in clear.
 
 ## Building
 
