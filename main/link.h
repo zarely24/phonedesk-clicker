@@ -1,5 +1,5 @@
 #pragma once
-#define PD_FW_VERSION "pdclick-0.1.0"
+#define PD_FW_VERSION "pdclick-0.2.0"
 
 typedef enum { PAIR_OK, PAIR_REJECTED, PAIR_NETWORK } pair_result_t;
 

@@ -1,6 +1,7 @@
 CONFIG_IDF_TARGET="esp32s3"
-# Wi-Fi + TLS + websocket + setup page do not fit the default 1 MB app slot
-CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y
+# Wi-Fi + Bluetooth + TLS + websocket + setup page: one 3 MB app slot (partitions.csv)
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
 CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
 # Logs go to the board's UART port (the native USB port is the mouse the iPhone sees)
 CONFIG_ESP_CONSOLE_UART_DEFAULT=y
@@ -13,3 +14,8 @@ CONFIG_HTTPD_MAX_URI_LEN=1024
 # Some ESP32-S3 boards carry an XMC flash chip whose special startup sequence fails ("XMC flash startup fail",
 # reboot loop before the app runs). The chip works fine without that sequence.
 CONFIG_BOOTLOADER_FLASH_XMC_SUPPORT=n
+# Bluetooth setup from the PhoneDesk Viewer app (NimBLE: the small BLE-only stack)
+CONFIG_BT_ENABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+CONFIG_NETWORK_PROV_NETWORK_TYPE_WIFI=y
+CONFIG_NETWORK_PROV_WIFI_STA_ALL_CHANNEL_SCAN=y

@@ -1,7 +1,9 @@
 // PhoneDesk Clicker: plugged into an iPhone's port as a USB mouse, on the iPhone's own hotspot for internet,
 // clicking where the PhoneDesk website says.
 //
-//   first start (or BOOT held 3 s)  -> setup Wi-Fi "PhoneDesk-Clicker-XXXX" + page at 192.168.4.1
+//   first start (or BOOT held 3 s)  -> Bluetooth setup from the PhoneDesk Viewer app (board shows as PD-XXXX);
+//                                      a short press of BOOT then -> setup Wi-Fi "PhoneDesk-Clicker-XXXX" +
+//                                      page at 192.168.4.1 instead
 //   then                            -> join the hotspot, trade the website's code for a token (once),
 //                                      hold a websocket to PhoneDesk, turn its messages into mouse reports
 #include <string.h>
@@ -16,12 +18,14 @@
 #include "mouse.h"
 #include "wifi.h"
 #include "portal.h"
+#include "ble_setup.h"
 #include "link.h"
 #include "board_id.h"
 
 static const char *TAG = "main";
 #define BOOT_BUTTON GPIO_NUM_0
-#define SETUP_MAGIC 0x5E7095E7
+#define SETUP_MAGIC 0x5E7095E7       // setup over Bluetooth (from the app)
+#define WEB_SETUP_MAGIC 0x3EB5E7A9   // setup page on the board's own Wi-Fi (fallback)
 
 static RTC_NOINIT_ATTR uint32_t s_setup_request;   // survives esp_restart(): "come back in setup mode"
 
@@ -31,6 +35,12 @@ static void reboot_to_setup(const char *why)
 {
     ESP_LOGW(TAG, "setup mode: %s", why);
     s_setup_request = SETUP_MAGIC;
+    esp_restart();
+}
+
+void reboot_to_web_setup(void)
+{
+    s_setup_request = WEB_SETUP_MAGIC;
     esp_restart();
 }
 
@@ -66,10 +76,13 @@ void app_main(void)
     mouse_start();          // the iPhone sees the mouse from power-on, whatever the network does
     wifi_init_all();
 
-    bool want_setup = s_setup_request == SETUP_MAGIC;
+    uint32_t req = s_setup_request;
     s_setup_request = 0;
-    if (want_setup || !g_cfg.ssid[0] || (!g_cfg.token[0] && !g_cfg.code[0])) {
+    if (req == WEB_SETUP_MAGIC) {
         portal_run();       // never returns
+    }
+    if (req == SETUP_MAGIC || !g_cfg.ssid[0] || (!g_cfg.token[0] && !g_cfg.code[0])) {
+        ble_setup_run();    // never returns; a short press of BOOT there switches to portal_run()
     }
     xTaskCreate(button_task, "button", 2048, NULL, 3, NULL);
 
@@ -81,7 +94,7 @@ void app_main(void)
         pair_result_t r = link_pair();
         if (r == PAIR_REJECTED) {
             g_cfg.code[0] = 0;
-            config_set_note("That code did not work (wrong, used or older than 15 min). Make a new one on PhoneDesk.");
+            config_set_note("That code did not work (wrong, used or older than 15 min). Set the board up again from the app.");
             reboot_to_setup("code refused");
         }
         if (r == PAIR_NETWORK) {
@@ -91,6 +104,6 @@ void app_main(void)
 
     link_run();             // returns only when PhoneDesk revoked this board
     g_cfg.token[0] = 0;
-    config_set_note("This board was unpaired on PhoneDesk. Make a new code there to pair it again.");
+    config_set_note("This board was unpaired on PhoneDesk. Set it up again from the app.");
     reboot_to_setup("token revoked");
 }

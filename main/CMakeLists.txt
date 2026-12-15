@@ -1,5 +1,5 @@
 idf_component_register(
-    SRCS "main.c" "mouse.c" "config.c" "wifi.c" "portal.c" "link.c" "board_id.c"
+    SRCS "main.c" "mouse.c" "config.c" "wifi.c" "portal.c" "link.c" "board_id.c" "ble_setup.c"
     INCLUDE_DIRS "."
     REQUIRES usb nvs_flash esp_wifi esp_netif esp_event esp_http_server esp_http_client esp-tls json driver esp_timer
 )
