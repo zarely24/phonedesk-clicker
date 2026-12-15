@@ -10,3 +10,6 @@ CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
 CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL=y
 CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
 CONFIG_HTTPD_MAX_URI_LEN=1024
+# Some ESP32-S3 boards carry an XMC flash chip whose special startup sequence fails ("XMC flash startup fail",
+# reboot loop before the app runs). The chip works fine without that sequence.
+CONFIG_BOOTLOADER_FLASH_XMC_SUPPORT=n
