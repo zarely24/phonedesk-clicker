@@ -56,11 +56,33 @@ With ESP-IDF instead: `idf.py set-target esp32s3 && idf.py -p PORT flash monitor
 Click on the iPhone's video on PhoneDesk: the iPhone taps there. Hold and drag to scroll or swipe; the mouse
 wheel scrolls.
 
+### Back, Home and Recent Apps (firmware 0.3.0+)
+
+The toolbar's **Back**, **Home** and **Recent Apps** buttons on the iPhone's PhoneDesk page work through the board.
+Home and Recent Apps are extra mouse buttons; tell the iPhone once what they do:
+
+1. Plug the board into the iPhone. **Settings › Accessibility › Touch › AssistiveTouch › Devices** → tap the
+   board (**PhoneDesk Clicker**) → **Customize Additional Buttons…**
+2. On PhoneDesk, press **Home** in the iPhone's toolbar. The iPhone asks what this button does: pick **Home**.
+3. Press **Recent Apps** on PhoneDesk. Pick **App Switcher**.
+
+Back needs no setup: it swipes in from the left edge of the screen, which is Back in almost every app.
+
 **Fallback without the app:** in setup mode, press **BOOT** briefly: the board opens a Wi-Fi called
 `PhoneDesk-Clicker-XXXX` with a setup page at `http://192.168.4.1`, where you enter the Wi-Fi and a code from
 **Pair ESP32** on the iPhone's PhoneDesk page.
 
 **Unpair** on the website stops the board at once; it then comes back in setup mode by itself.
+
+## Updating the board
+
+From **0.3.0** on, the board updates itself: when a newer release is out, an admin sees **Update ESP32 to vX.Y.Z**
+on the iPhone's PhoneDesk page. The board downloads it from this repo's Releases (it refuses any other link),
+restarts in about a minute, and keeps its Wi-Fi and pairing. If the new version cannot reach PhoneDesk, the board
+goes back to the previous one by itself.
+
+**Going from 0.2.x to 0.3.0** needs one last flash by cable (step 1): the board's memory gets the second slot that
+updates need. That erases its settings, so set it up again from the app afterwards (step 3).
 
 ## How it stays safe
 
