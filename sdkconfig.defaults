@@ -1,5 +1,5 @@
 CONFIG_IDF_TARGET="esp32s3"
-# Wi-Fi + Bluetooth + TLS + websocket + setup page: one 3 MB app slot (partitions.csv)
+# Wi-Fi + Bluetooth + TLS + websocket + setup page: two 1.9 MB app slots for updates over the air (partitions.csv)
 CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
 CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
@@ -19,3 +19,5 @@ CONFIG_BT_ENABLED=y
 CONFIG_BT_NIMBLE_ENABLED=y
 CONFIG_NETWORK_PROV_NETWORK_TYPE_WIFI=y
 CONFIG_NETWORK_PROV_WIFI_STA_ALL_CHANNEL_SCAN=y
+# Updates over the air: a new version that crashes or is never confirmed (ota_mark_good) is rolled back
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y

@@ -171,7 +171,7 @@ void mouse_down(int x, int y)
     set_pos(x, y);
     push(true);
     portENTER_CRITICAL(&s_lock);
-    s_state.buttons = 1;
+    s_state.buttons |= 1;
     portEXIT_CRITICAL(&s_lock);
     s_last_hold_us = esp_timer_get_time();
     push(true);
@@ -183,7 +183,7 @@ void mouse_up(bool has_pos, int x, int y)
         set_pos(x, y);
     }
     portENTER_CRITICAL(&s_lock);
-    s_state.buttons = 0;
+    s_state.buttons &= (uint8_t) ~1u;
     portEXIT_CRITICAL(&s_lock);
     push(true);
 }
@@ -194,6 +194,35 @@ void mouse_wheel(int v)
     s_state.wheel = (int8_t) clampi(v, -127, 127);
     portEXIT_CRITICAL(&s_lock);
     push(true);
+}
+
+void mouse_button(int n)
+{
+    if (n < 2 || n > 8) {
+        return;                              // button 1 is the tap: down/up drive it
+    }
+    uint8_t bit = (uint8_t) (1u << (n - 1));
+    portENTER_CRITICAL(&s_lock);
+    s_state.buttons |= bit;
+    portEXIT_CRITICAL(&s_lock);
+    push(true);
+    vTaskDelay(pdMS_TO_TICKS(60));           // long enough for iOS to see a click, short enough not to be a hold
+    portENTER_CRITICAL(&s_lock);
+    s_state.buttons &= (uint8_t) ~bit;
+    portEXIT_CRITICAL(&s_lock);
+    push(true);
+}
+
+void mouse_swipe(int x1, int y1, int x2, int y2, int ms)
+{
+    ms = clampi(ms, 50, 1000);               // under the 1.5 s hold watchdog
+    int steps = ms / 16;
+    mouse_down(x1, y1);
+    for (int i = 1; i <= steps; i++) {
+        vTaskDelay(pdMS_TO_TICKS(16));
+        mouse_move(x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps);
+    }
+    mouse_up(true, x2, y2);
 }
 
 void mouse_keepalive(void) { s_last_hold_us = esp_timer_get_time(); }
