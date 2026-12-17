@@ -12,6 +12,7 @@
 #include "wifi.h"
 #include "link.h"
 #include "board_id.h"
+#include "ota.h"
 
 static const char *TAG = "link";
 
@@ -106,6 +107,22 @@ static void send_hello(void)
     board_id_full(id);
     cJSON_AddStringToObject(o, "board", id);
     cJSON_AddBoolToObject(o, "usb", mouse_usb_ready());
+    cJSON_AddNumberToObject(o, "buttons", 8);          // 2..8 can be given jobs in AssistiveTouch
+    cJSON_AddBoolToObject(o, "swipe", true);
+    cJSON_AddBoolToObject(o, "keyboard", true);        // takes {"op":"kb"} and {"op":"type"}
+    cJSON_AddBoolToObject(o, "ota", true);             // takes {"op":"ota","url":...}
+    send_json(o);
+}
+
+static void ota_report(const char *state, int pct, const char *msg)
+{
+    cJSON *o = cJSON_CreateObject();
+    cJSON_AddStringToObject(o, "op", "ota");
+    cJSON_AddStringToObject(o, "state", state);
+    cJSON_AddNumberToObject(o, "pct", pct);
+    if (msg) {
+        cJSON_AddStringToObject(o, "msg", msg);
+    }
     send_json(o);
 }
 
@@ -147,6 +164,38 @@ static void handle(const char *txt)
         mouse_up(ok, x, y);
     } else if (!strcmp(op, "hold")) {
         mouse_keepalive();
+    } else if (!strcmp(op, "button")) {
+        bool bok = true;
+        int n = num(j, "n", &bok);
+        if (bok) {
+            mouse_button(n);
+        }
+    } else if (!strcmp(op, "swipe")) {
+        bool sok = true;
+        int x1 = num(j, "x1", &sok), y1 = num(j, "y1", &sok), x2 = num(j, "x2", &sok), y2 = num(j, "y2", &sok);
+        int ms = num(j, "ms", &sok);
+        if (sok && !mouse_held()) {
+            mouse_swipe(x1, y1, x2, y2, ms);
+        }
+    } else if (!strcmp(op, "kb")) {
+        bool kok = true;
+        int mod = num(j, "mod", &kok), code = num(j, "code", &kok);
+        if (kok && code > 0 && code < 0xE8) {
+            kb_tap((uint8_t) (mod & 0xFF), (uint8_t) code);
+        }
+    } else if (!strcmp(op, "type")) {
+        cJSON *t = cJSON_GetObjectItem(j, "text");
+        if (cJSON_IsString(t) && !kb_type(t->valuestring)) {
+            cJSON *o = cJSON_CreateObject();
+            cJSON_AddStringToObject(o, "op", "log");
+            cJSON_AddStringToObject(o, "line", "typing queue full: some text was not typed");
+            send_json(o);
+        }
+    } else if (!strcmp(op, "ota")) {
+        cJSON *u = cJSON_GetObjectItem(j, "url");
+        if (!cJSON_IsString(u) || !ota_start(u->valuestring, ota_report)) {
+            ota_report("failed", 0, ota_running() ? "an update is already running" : "link refused (not a phonedesk-clicker release)");
+        }
     } else if (!strcmp(op, "wheel")) {
         bool wok = true;
         int v = num(j, "v", &wok);
@@ -165,6 +214,7 @@ static void ws_ev(void *arg, esp_event_base_t base, int32_t id, void *data)
     case WEBSOCKET_EVENT_CONNECTED:
         ESP_LOGI(TAG, "connected to PhoneDesk");
         s_refused = 0;
+        ota_mark_good();          // a new firmware that reaches PhoneDesk is kept (otherwise rolled back)
         send_hello();
         break;
     case WEBSOCKET_EVENT_ERROR:

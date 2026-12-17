@@ -21,6 +21,7 @@
 #include "ble_setup.h"
 #include "link.h"
 #include "board_id.h"
+#include "ota.h"
 
 static const char *TAG = "main";
 #define BOOT_BUTTON GPIO_NUM_0
@@ -79,9 +80,11 @@ void app_main(void)
     uint32_t req = s_setup_request;
     s_setup_request = 0;
     if (req == WEB_SETUP_MAGIC) {
+        ota_mark_good();    // setup works: a fresh update that lands here is kept
         portal_run();       // never returns
     }
     if (req == SETUP_MAGIC || !g_cfg.ssid[0] || (!g_cfg.token[0] && !g_cfg.code[0])) {
+        ota_mark_good();
         ble_setup_run();    // never returns; a short press of BOOT there switches to portal_run()
     }
     xTaskCreate(button_task, "button", 2048, NULL, 3, NULL);

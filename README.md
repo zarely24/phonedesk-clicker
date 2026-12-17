@@ -56,11 +56,45 @@ With ESP-IDF instead: `idf.py set-target esp32s3 && idf.py -p PORT flash monitor
 Click on the iPhone's video on PhoneDesk: the iPhone taps there. Hold and drag to scroll or swipe; the mouse
 wheel scrolls.
 
+### The side rail: buttons, keyboard, sharing (firmware 0.3.0+)
+
+The board is a mouse **and** a keyboard. The iPhone's side rail on PhoneDesk uses both: Home, Recent apps, Back,
+Close app, Search, Control Center, Notifications, arrows (swipes), Keyboard, Paste, Copy, Undo, Select all.
+Five of them are extra mouse buttons; tell the iPhone once what they do:
+
+1. Plug the board into the iPhone. **Settings › Accessibility › Touch › AssistiveTouch › Devices** → tap the
+   board (**PhoneDesk Clicker**) → **Customize Additional Buttons…**
+2. Press each button on PhoneDesk; the iPhone asks what it does:
+
+   | Press on PhoneDesk | Pick on the iPhone | Mouse button |
+   |---|---|---|
+   | Home | Home | 3 |
+   | Recent apps | App Switcher | 4 |
+   | Notifications (bell) | Notification Center | 5 |
+   | Control Center (sliders) | Control Center | 6 |
+   | Search | Spotlight | 7 |
+
+Back swipes in from the left edge; the arrows swipe; Close app opens the App Switcher and swipes the app away.
+Typing uses a US keyboard layout (no emoji or accented letters).
+
+**Start sharing from PhoneDesk:** when iOS has ended the screen share, **Start sharing (via ESP32)** on the iPhone's
+page goes Home, opens Spotlight, types "PhoneDesk Viewer", opens it and confirms the share sheet.
+
 **Fallback without the app:** in setup mode, press **BOOT** briefly: the board opens a Wi-Fi called
 `PhoneDesk-Clicker-XXXX` with a setup page at `http://192.168.4.1`, where you enter the Wi-Fi and a code from
 **Pair ESP32** on the iPhone's PhoneDesk page.
 
 **Unpair** on the website stops the board at once; it then comes back in setup mode by itself.
+
+## Updating the board
+
+From **0.3.0** on, the board updates itself: when a newer release is out, an admin sees **Update ESP32 to vX.Y.Z**
+on the iPhone's PhoneDesk page. The board downloads it from this repo's Releases (it refuses any other link),
+restarts in about a minute, and keeps its Wi-Fi and pairing. If the new version cannot reach PhoneDesk, the board
+goes back to the previous one by itself.
+
+**Going from 0.2.x to 0.3.0** needs one last flash by cable (step 1): the board's memory gets the second slot that
+updates need. That erases its settings, so set it up again from the app afterwards (step 3).
 
 ## How it stays safe
 

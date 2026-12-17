@@ -30,8 +30,9 @@
 #include "board_id.h"
 
 // Adapted from Espressif's esp-iot-solution examples/usb/device/usb_hid_device (hid_device/usb_descriptors.c):
-// one HID interface, an ABSOLUTE mouse instead of the example's relative mouse + keyboard. With AssistiveTouch
-// on, iOS maps X/Y (0..32767) straight onto the screen, so a click lands where it was asked, with no drift.
+// one HID interface carrying two reports, like the example: an ABSOLUTE mouse (report 1) instead of its relative
+// one, and a keyboard (report 2). With AssistiveTouch on, iOS maps X/Y (0..32767) straight onto the screen, so a
+// click lands where it was asked, with no drift; the keyboard types into whatever field is focused.
 
 #define USB_VID  CONFIG_TUSB_VID
 #define USB_PID  CONFIG_TUSB_PID
@@ -56,24 +57,24 @@ tusb_desc_device_t const desc_device = {
     .bNumConfigurations = 0x01
 };
 
-// buttons (3 bits + 5 padding) | X 16-bit absolute | Y 16-bit absolute | wheel 8-bit relative   = 6 bytes
+// buttons (8 bits) | X 16-bit absolute | Y 16-bit absolute | wheel 8-bit relative   = 6 bytes
+// Button 1 taps. Buttons 2..8 are the ones iOS lets you give a job in AssistiveTouch (Devices > this board >
+// Customize Additional Buttons): PhoneDesk presses 3 for Home and 4 for the App Switcher (README).
 uint8_t const desc_hid_report[] = {
     0x05, 0x01,                    // Usage Page (Generic Desktop)
     0x09, 0x02,                    // Usage (Mouse)
     0xA1, 0x01,                    // Collection (Application)
+    0x85, REPORT_ID_MOUSE,         //   Report ID (1)
     0x09, 0x01,                    //   Usage (Pointer)
     0xA1, 0x00,                    //   Collection (Physical)
     0x05, 0x09,                    //     Usage Page (Button)
     0x19, 0x01,                    //     Usage Minimum (1)
-    0x29, 0x03,                    //     Usage Maximum (3)
+    0x29, 0x08,                    //     Usage Maximum (8)
     0x15, 0x00,                    //     Logical Minimum (0)
     0x25, 0x01,                    //     Logical Maximum (1)
-    0x95, 0x03,                    //     Report Count (3)
+    0x95, 0x08,                    //     Report Count (8)
     0x75, 0x01,                    //     Report Size (1)
     0x81, 0x02,                    //     Input (Data, Var, Abs)
-    0x95, 0x01,                    //     Report Count (1)
-    0x75, 0x05,                    //     Report Size (5)
-    0x81, 0x03,                    //     Input (Const)            padding
     0x05, 0x01,                    //     Usage Page (Generic Desktop)
     0x09, 0x30,                    //     Usage (X)
     0x09, 0x31,                    //     Usage (Y)
@@ -89,7 +90,9 @@ uint8_t const desc_hid_report[] = {
     0x95, 0x01,                    //     Report Count (1)
     0x81, 0x06,                    //     Input (Data, Var, Rel)
     0xC0,                          //   End Collection
-    0xC0                           // End Collection
+    0xC0,                          // End Collection
+    // Keyboard (report 2): modifiers | reserved | 6 keys, and the LED output report iOS may send. TinyUSB's own.
+    TUD_HID_REPORT_DESC_KEYBOARD(HID_REPORT_ID(REPORT_ID_KEYBOARD))
 };
 
 uint8_t const *tud_hid_descriptor_report_cb(uint8_t instance)
@@ -125,7 +128,7 @@ static char const *string_desc_arr[] = {
     CONFIG_TUSB_MANUFACTURER,        // 1
     CONFIG_TUSB_PRODUCT,             // 2
     s_serial,                        // 3: the board ID (chip MAC), so two boards never look identical
-    "Mouse",                         // 4: HID interface
+    "Mouse + Keyboard",              // 4: HID interface
 };
 
 static uint16_t _desc_str[32];
