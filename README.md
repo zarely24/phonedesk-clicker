@@ -56,17 +56,29 @@ With ESP-IDF instead: `idf.py set-target esp32s3 && idf.py -p PORT flash monitor
 Click on the iPhone's video on PhoneDesk: the iPhone taps there. Hold and drag to scroll or swipe; the mouse
 wheel scrolls.
 
-### Back, Home and Recent Apps (firmware 0.3.0+)
+### The side rail: buttons, keyboard, sharing (firmware 0.3.0+)
 
-The toolbar's **Back**, **Home** and **Recent Apps** buttons on the iPhone's PhoneDesk page work through the board.
-Home and Recent Apps are extra mouse buttons; tell the iPhone once what they do:
+The board is a mouse **and** a keyboard. The iPhone's side rail on PhoneDesk uses both: Home, Recent apps, Back,
+Close app, Search, Control Center, Notifications, arrows (swipes), Keyboard, Paste, Copy, Undo, Select all.
+Five of them are extra mouse buttons; tell the iPhone once what they do:
 
 1. Plug the board into the iPhone. **Settings › Accessibility › Touch › AssistiveTouch › Devices** → tap the
    board (**PhoneDesk Clicker**) → **Customize Additional Buttons…**
-2. On PhoneDesk, press **Home** in the iPhone's toolbar. The iPhone asks what this button does: pick **Home**.
-3. Press **Recent Apps** on PhoneDesk. Pick **App Switcher**.
+2. Press each button on PhoneDesk; the iPhone asks what it does:
 
-Back needs no setup: it swipes in from the left edge of the screen, which is Back in almost every app.
+   | Press on PhoneDesk | Pick on the iPhone | Mouse button |
+   |---|---|---|
+   | Home | Home | 3 |
+   | Recent apps | App Switcher | 4 |
+   | Notifications (bell) | Notification Center | 5 |
+   | Control Center (sliders) | Control Center | 6 |
+   | Search | Spotlight | 7 |
+
+Back swipes in from the left edge; the arrows swipe; Close app opens the App Switcher and swipes the app away.
+Typing uses a US keyboard layout (no emoji or accented letters).
+
+**Start sharing from PhoneDesk:** when iOS has ended the screen share, **Start sharing (via ESP32)** on the iPhone's
+page goes Home, opens Spotlight, types "PhoneDesk Viewer", opens it and confirms the share sheet.
 
 **Fallback without the app:** in setup mode, press **BOOT** briefly: the board opens a Wi-Fi called
 `PhoneDesk-Clicker-XXXX` with a setup page at `http://192.168.4.1`, where you enter the Wi-Fi and a code from
