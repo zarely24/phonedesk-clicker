@@ -30,8 +30,9 @@
 #include "board_id.h"
 
 // Adapted from Espressif's esp-iot-solution examples/usb/device/usb_hid_device (hid_device/usb_descriptors.c):
-// one HID interface, an ABSOLUTE mouse instead of the example's relative mouse + keyboard. With AssistiveTouch
-// on, iOS maps X/Y (0..32767) straight onto the screen, so a click lands where it was asked, with no drift.
+// one HID interface carrying two reports, like the example: an ABSOLUTE mouse (report 1) instead of its relative
+// one, and a keyboard (report 2). With AssistiveTouch on, iOS maps X/Y (0..32767) straight onto the screen, so a
+// click lands where it was asked, with no drift; the keyboard types into whatever field is focused.
 
 #define USB_VID  CONFIG_TUSB_VID
 #define USB_PID  CONFIG_TUSB_PID
@@ -63,6 +64,7 @@ uint8_t const desc_hid_report[] = {
     0x05, 0x01,                    // Usage Page (Generic Desktop)
     0x09, 0x02,                    // Usage (Mouse)
     0xA1, 0x01,                    // Collection (Application)
+    0x85, REPORT_ID_MOUSE,         //   Report ID (1)
     0x09, 0x01,                    //   Usage (Pointer)
     0xA1, 0x00,                    //   Collection (Physical)
     0x05, 0x09,                    //     Usage Page (Button)
@@ -88,7 +90,9 @@ uint8_t const desc_hid_report[] = {
     0x95, 0x01,                    //     Report Count (1)
     0x81, 0x06,                    //     Input (Data, Var, Rel)
     0xC0,                          //   End Collection
-    0xC0                           // End Collection
+    0xC0,                          // End Collection
+    // Keyboard (report 2): modifiers | reserved | 6 keys, and the LED output report iOS may send. TinyUSB's own.
+    TUD_HID_REPORT_DESC_KEYBOARD(HID_REPORT_ID(REPORT_ID_KEYBOARD))
 };
 
 uint8_t const *tud_hid_descriptor_report_cb(uint8_t instance)
@@ -124,7 +128,7 @@ static char const *string_desc_arr[] = {
     CONFIG_TUSB_MANUFACTURER,        // 1
     CONFIG_TUSB_PRODUCT,             // 2
     s_serial,                        // 3: the board ID (chip MAC), so two boards never look identical
-    "Mouse",                         // 4: HID interface
+    "Mouse + Keyboard",              // 4: HID interface
 };
 
 static uint16_t _desc_str[32];

@@ -6,6 +6,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/queue.h"
+#include "freertos/stream_buffer.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "esp_private/usb_phy.h"
@@ -25,7 +26,15 @@ typedef struct __attribute__((packed)) {
     int8_t wheel;
 } abs_report_t;
 
+// One queue for both reports, so mouse and keyboard reach the iPhone in the order they were asked.
+typedef struct {
+    uint8_t id;
+    uint8_t len;
+    uint8_t data[8];
+} hid_item_t;
+
 static QueueHandle_t s_q;
+static StreamBufferHandle_t s_typing;
 static TaskHandle_t s_sender;
 static portMUX_TYPE s_lock = portMUX_INITIALIZER_UNLOCKED;
 static abs_report_t s_state = { .x = MOUSE_ABS_MAX / 2, .y = MOUSE_ABS_MAX / 2 };
@@ -68,7 +77,7 @@ void tud_hid_set_report_cb(uint8_t itf, uint8_t report_id, hid_report_type_t rep
 static void sender_task(void *arg)
 {
     (void) arg;
-    abs_report_t r;
+    hid_item_t r;
     while (1) {
         if (!xQueueReceive(s_q, &r, portMAX_DELAY)) {
             continue;
@@ -84,7 +93,7 @@ static void sender_task(void *arg)
             vTaskDelay(1);
         }
         ulTaskNotifyTake(pdTRUE, 0);
-        if (tud_hid_report(0, &r, sizeof(r))) {
+        if (tud_hid_report(r.id, r.data, r.len)) {
             ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(50));   // wait until the iPhone took it: keeps order
         }
     }
@@ -93,13 +102,80 @@ static void sender_task(void *arg)
 // Button changes are never dropped (wait for room); moves may be dropped under pressure (the next one replaces them).
 static void push(bool must)
 {
-    abs_report_t r;
+    hid_item_t it = { .id = REPORT_ID_MOUSE, .len = sizeof(abs_report_t) };
     portENTER_CRITICAL(&s_lock);
-    r = s_state;
+    memcpy(it.data, &s_state, sizeof(abs_report_t));
     s_state.wheel = 0;
     portEXIT_CRITICAL(&s_lock);
-    if (!xQueueSend(s_q, &r, must ? pdMS_TO_TICKS(200) : 0) && must) {
+    if (!xQueueSend(s_q, &it, must ? pdMS_TO_TICKS(200) : 0) && must) {
         ESP_LOGW(TAG, "report queue full");
+    }
+}
+
+static void push_key(uint8_t mod, uint8_t code)
+{
+    hid_item_t it = { .id = REPORT_ID_KEYBOARD, .len = 8, .data = { mod, 0, code } };
+    if (!xQueueSend(s_q, &it, pdMS_TO_TICKS(200))) {
+        ESP_LOGW(TAG, "report queue full (key)");
+    }
+}
+
+// ---- keyboard ---------------------------------------------------------------------------------------------
+#define MOD_SHIFT 0x02
+
+// ASCII 0x20..0x7E -> HID usage on a US layout; bit 7 set = with Shift. Plus \n (Enter) and \t (Tab).
+static uint8_t ascii_key(char c)
+{
+    static const uint8_t map[95] = {
+        0x2C, 0x9E, 0xB4, 0xA0, 0xA1, 0xA2, 0xA4, 0x34, 0xA6, 0xA7, 0xA5, 0xAE, 0x36, 0x2D, 0x37, 0x38,   //  !"#$%&'()*+,-./
+        0x27, 0x1E, 0x1F, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0xB3, 0x33, 0xB6, 0x2E, 0xB7, 0xB8,   // 0-9 :;<=>?
+        0x9F, 0x84, 0x85, 0x86, 0x87, 0x88, 0x89, 0x8A, 0x8B, 0x8C, 0x8D, 0x8E, 0x8F, 0x90, 0x91, 0x92,   // @A-O
+        0x93, 0x94, 0x95, 0x96, 0x97, 0x98, 0x99, 0x9A, 0x9B, 0x9C, 0x9D, 0x2F, 0x31, 0x30, 0xA3, 0xAD,   // P-Z [\]^_
+        0x35, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x12,   // `a-o
+        0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0xAF, 0xB1, 0xB0, 0xB5,         // p-z {|}~
+    };
+    if (c == '\n') {
+        return 0x28;
+    }
+    if (c == '\t') {
+        return 0x2B;
+    }
+    if (c < 0x20 || c > 0x7E) {
+        return 0;
+    }
+    return map[c - 0x20];
+}
+
+void kb_tap(uint8_t mod, uint8_t code)
+{
+    push_key(mod, code);
+    vTaskDelay(pdMS_TO_TICKS(15));
+    push_key(0, 0);
+}
+
+bool kb_type(const char *text)
+{
+    size_t n = strlen(text);
+    return n == 0 || xStreamBufferSend(s_typing, text, n, pdMS_TO_TICKS(100)) == n;
+}
+
+// Types at ~30 characters a second: fast, but slow enough that iOS never drops or reorders a key.
+static void typing_task(void *arg)
+{
+    (void) arg;
+    char c;
+    while (1) {
+        if (xStreamBufferReceive(s_typing, &c, 1, portMAX_DELAY) != 1) {
+            continue;
+        }
+        uint8_t k = ascii_key(c);
+        if (!k) {
+            continue;
+        }
+        push_key((k & 0x80) ? MOD_SHIFT : 0, k & 0x7F);
+        vTaskDelay(pdMS_TO_TICKS(12));
+        push_key(0, 0);
+        vTaskDelay(pdMS_TO_TICKS(18));
     }
 }
 
@@ -128,7 +204,8 @@ static void usb_phy_init(void)
 
 void mouse_start(void)
 {
-    s_q = xQueueCreate(32, sizeof(abs_report_t));
+    s_q = xQueueCreate(48, sizeof(hid_item_t));
+    s_typing = xStreamBufferCreate(2048, 1);
     usb_phy_init();
     if (!tusb_init()) {
         ESP_LOGE(TAG, "TinyUSB init failed");
@@ -137,6 +214,7 @@ void mouse_start(void)
     xTaskCreate(tusb_device_task, "tusb", 4096, NULL, 5, NULL);
     xTaskCreate(sender_task, "hid_send", 3072, NULL, 5, &s_sender);
     xTaskCreate(watchdog_task, "hid_wd", 2048, NULL, 4, NULL);
+    xTaskCreate(typing_task, "typing", 2048, NULL, 4, NULL);
 }
 
 bool mouse_usb_ready(void) { return tud_mounted(); }

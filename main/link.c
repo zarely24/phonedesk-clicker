@@ -109,6 +109,7 @@ static void send_hello(void)
     cJSON_AddBoolToObject(o, "usb", mouse_usb_ready());
     cJSON_AddNumberToObject(o, "buttons", 8);          // 2..8 can be given jobs in AssistiveTouch
     cJSON_AddBoolToObject(o, "swipe", true);
+    cJSON_AddBoolToObject(o, "keyboard", true);        // takes {"op":"kb"} and {"op":"type"}
     cJSON_AddBoolToObject(o, "ota", true);             // takes {"op":"ota","url":...}
     send_json(o);
 }
@@ -175,6 +176,20 @@ static void handle(const char *txt)
         int ms = num(j, "ms", &sok);
         if (sok && !mouse_held()) {
             mouse_swipe(x1, y1, x2, y2, ms);
+        }
+    } else if (!strcmp(op, "kb")) {
+        bool kok = true;
+        int mod = num(j, "mod", &kok), code = num(j, "code", &kok);
+        if (kok && code > 0 && code < 0xE8) {
+            kb_tap((uint8_t) (mod & 0xFF), (uint8_t) code);
+        }
+    } else if (!strcmp(op, "type")) {
+        cJSON *t = cJSON_GetObjectItem(j, "text");
+        if (cJSON_IsString(t) && !kb_type(t->valuestring)) {
+            cJSON *o = cJSON_CreateObject();
+            cJSON_AddStringToObject(o, "op", "log");
+            cJSON_AddStringToObject(o, "line", "typing queue full: some text was not typed");
+            send_json(o);
         }
     } else if (!strcmp(op, "ota")) {
         cJSON *u = cJSON_GetObjectItem(j, "url");
